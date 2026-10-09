@@ -5,6 +5,30 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show rootBundle;
 
+/// Exige un jeton sur la lecture produit et la recherche, hors ligne.
+///
+/// Le service du cours l'exige à partir de la séance 6, par un réglage côté
+/// serveur. Ce drapeau en est l'équivalent pour les mocks :
+///
+/// ```bash
+/// flutter run -d chrome --dart-define=PANTRY_REQUIRE_AUTH=true
+/// ```
+const bool offlineRequiresAuth = bool.fromEnvironment('PANTRY_REQUIRE_AUTH');
+
+/// Durée de vie d'un jeton d'accès hors ligne, en secondes.
+///
+/// Cinq minutes par défaut, comme le service. La raccourcir rend l'expiration
+/// observable sans attendre :
+///
+/// ```bash
+/// flutter run -d chrome --dart-define=PANTRY_REQUIRE_AUTH=true \
+///   --dart-define=PANTRY_ACCESS_TTL=20
+/// ```
+const int offlineAccessTtl = int.fromEnvironment(
+  'PANTRY_ACCESS_TTL',
+  defaultValue: 300,
+);
+
 /// Répond aux requêtes depuis `assets/mocks/` au lieu du réseau.
 ///
 /// **Ce fichier n'est pas l'objet du TP.** Il remplace le transport, et rien
@@ -27,11 +51,20 @@ import 'package:flutter/services.dart' show rootBundle;
 ///
 /// Les paramètres de panne `_fault` et `_delay_ms` sont honorés comme par le
 /// service. Ils sont posés sur les requêtes par `FaultInjectionInterceptor`.
+///
+/// L'authentification est imitée elle aussi, à une différence près : **tout
+/// mot de passe non vide est accepté**. Le mot de passe de la promotion n'est
+/// écrit nulle part dans ce dépôt. Un échec de connexion se provoque par
+/// `PANTRY_FAULT=401`.
 class OfflineMocksInterceptor extends Interceptor {
   /// Fiches chargées une fois, puis conservées.
   Map<String, Map<String, dynamic>>? _products;
 
   static const _indexAsset = 'assets/mocks/index.json';
+
+  /// Durée de vie d'un jeton d'accès : celle du service, sauf
+  /// `PANTRY_ACCESS_TTL`.
+  static const _accessTokenLifetime = Duration(seconds: offlineAccessTtl);
   static const _defaultPageSize = 20;
   static const _maxPageSize = 50;
 
@@ -47,6 +80,15 @@ class OfflineMocksInterceptor extends Interceptor {
 
     if (delay != null && delay > 0) {
       await Future<void>.delayed(Duration(milliseconds: delay.clamp(0, 30000)));
+    }
+
+    // Le service vérifie le jeton **avant** d'appliquer une panne : sans
+    // jeton valide, `_fault=500` répond `401`, pas `500`.
+    if (offlineRequiresAuth && _isProtected(options.path)) {
+      final refusal = _checkToken(options);
+      if (refusal != null) {
+        return _deliver(handler, options, refusal);
+      }
     }
 
     // Le service garde la connexion ouverte sans répondre : seul un délai du
@@ -91,6 +133,9 @@ class OfflineMocksInterceptor extends Interceptor {
     }
 
     final path = options.path;
+    if (path == '/auth/login' && options.method == 'POST') {
+      return _deliver(handler, options, _login(options));
+    }
     if (path.startsWith('/api/v2/product/')) {
       return _deliver(handler, options, await _product(options));
     }
@@ -131,6 +176,70 @@ class OfflineMocksInterceptor extends Interceptor {
         true,
       );
     }
+  }
+
+  /// Endpoints qui exigent un jeton, comme sur le service.
+  bool _isProtected(String path) =>
+      path.startsWith('/api/v2/product/') || path.startsWith('/api/v2/search');
+
+  /// Refus d'une requête dont le jeton manque, a expiré ou est illisible.
+  ///
+  /// Comme le service, l'en-tête doit commencer par `Bearer ` exactement,
+  /// majuscule comprise.
+  Response<dynamic>? _checkToken(RequestOptions options) {
+    final header = options.headers['Authorization']?.toString() ?? '';
+    final expiry = header.startsWith('Bearer ')
+        ? _expiryOf(header.substring('Bearer '.length))
+        : null;
+    if (expiry != null && DateTime.now().isBefore(expiry)) {
+      return null;
+    }
+    return _json(
+      options,
+      401,
+      {'status': 0, 'status_verbose': 'invalid or expired token'},
+      headers: {'www-authenticate': 'Bearer'},
+    );
+  }
+
+  /// Échéance portée par un jeton émis par [_login], ou `null`.
+  DateTime? _expiryOf(String token) {
+    // `offline.<identifiant>.<échéance>`, l'identifiant pouvant lui-même
+    // contenir des points : seuls le premier et le dernier segment comptent.
+    final parts = token.split('.');
+    if (parts.length < 3 || parts.first != 'offline') {
+      return null;
+    }
+    final millis = int.tryParse(parts.last);
+    return millis == null ? null : DateTime.fromMillisecondsSinceEpoch(millis);
+  }
+
+  /// `POST /auth/login`, avec la réponse du service.
+  ///
+  /// Le jeton n'est pas signé : il ne protège rien hors ligne, il sert à
+  /// reproduire la forme de la réponse et l'expiration au bout de cinq
+  /// minutes.
+  Response<dynamic> _login(RequestOptions options) {
+    final body = options.data;
+    final username = body is Map ? body['username']?.toString() ?? '' : '';
+    final password = body is Map ? body['password']?.toString() ?? '' : '';
+    if (password.isEmpty) {
+      return _json(options, 401, {
+        'status': 0,
+        'status_verbose': 'invalid credentials',
+      });
+    }
+
+    final now = DateTime.now();
+    String token(Duration lifetime) =>
+        'offline.$username.${now.add(lifetime).millisecondsSinceEpoch}';
+
+    return _json(options, 200, {
+      'access_token': token(_accessTokenLifetime),
+      'token_type': 'Bearer',
+      'expires_in': _accessTokenLifetime.inSeconds,
+      'refresh_token': token(const Duration(hours: 8)),
+    });
   }
 
   /// Pannes qui se traduisent par une exception côté client.

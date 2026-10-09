@@ -8,6 +8,7 @@ build/
 # Code genere : regenere par build_runner
 *.g.dart
 *.freezed.dart
+*.config.dart
 
 # Outillage enseignant, pas destine aux etudiants
 .fvm/

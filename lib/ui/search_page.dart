@@ -138,7 +138,7 @@ class _SearchViewState extends State<_SearchView> {
         retryAfter == null
             ? 'Trop de requêtes. Réessayer dans un instant.'
             : 'Trop de requêtes. Réessayer dans ${retryAfter.inSeconds} s.',
-      Unauthorized() => 'Session expirée. Il faudra se reconnecter.',
+      Unauthorized() => 'Connexion requise, ou session expirée.',
       ServerFailure(:final statusCode) =>
         'Le service a répondu par une erreur ($statusCode).',
       MalformedResponse() => 'Réponse illisible du service.',
