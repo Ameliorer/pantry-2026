@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pantry/blocs/app_bloc_observer.dart';
 import 'package:pantry/blocs/favorites_cubit.dart';
 
 import 'package:pantry/blocs/stock_cubit.dart';
@@ -10,7 +11,11 @@ import 'package:pantry/router.dart';
 import 'package:pantry/theme/pantry_theme.dart';
 import 'package:pantry/theme/theme_mode_scope.dart';
 
-void main() => runApp(const PantryApp());
+void main() {
+  debugPrintRebuildDirtyWidgets = true;
+  Bloc.observer = const AppBlocObserver();
+  runApp(const PantryApp());
+}
 
 /// Racine de l'application.
 ///
