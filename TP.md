@@ -49,7 +49,7 @@ préparer dès le début du TP :
    qui porte le fork :
 
 ```bash
-git remote add perso https://github.com/<login>/pantry-2026.git
+git remote add perso https://github.com/Ameliorer/pantry-2026.git
 ```
 
 `origin` reste le dépôt du cours : les branches des séances suivantes y sont publiées.

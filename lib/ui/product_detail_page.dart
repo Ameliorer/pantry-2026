@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pantry/models/product.dart';
 import 'package:pantry/theme/pantry_tokens.dart';

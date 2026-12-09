@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
+import 'package:pantry/blocs/search_cubit.dart';
 import 'package:pantry/blocs/search_state.dart';
 import 'package:pantry/data/api_failure.dart';
 import 'package:pantry/data/product_repository.dart';
@@ -34,105 +34,10 @@ class SearchPage extends StatefulWidget {
 class _SearchPageState extends State<SearchPage> {
   final _controller = TextEditingController();
 
-  SearchState _state = const SearchEmpty();
-
-  /// Jeton de la requête en cours.
-  ///
-  /// Rien n'annule un `Future` : sans ce jeton, une recherche lancée puis
-  /// remplacée continue jusqu'au bout, et sa réponse peut écraser celle de la
-  /// requête suivante si elle arrive après. L'annulation est explicite.
-  CancelToken? _inFlight;
-
-  static final _barcodePattern = RegExp(r'^\d+$');
-
   @override
   void dispose() {
-    // La requête en cours n'a plus de destinataire : la laisser vivre
-    // consommerait du réseau pour un écran détruit.
-    _inFlight?.cancel('écran quitté');
     _controller.dispose();
     super.dispose();
-  }
-
-  Future<void> _search({int page = 1}) async {
-    final terms = _controller.text.trim();
-
-    // L'annulation précède tout retour anticipé : une saisie vidée pendant
-    // une requête ne doit pas voir revenir la réponse de cette requête.
-    // Remettre `_inFlight` à `null` écarte aussi une réponse déjà arrivée,
-    // que l'annulation ne peut plus arrêter.
-    _inFlight?.cancel('nouvelle recherche');
-    _inFlight = null;
-    if (terms.isEmpty) {
-      setState(() => _state = const SearchEmpty());
-      return;
-    }
-
-    final cancelToken = CancelToken();
-    _inFlight = cancelToken;
-
-    // Le repository est lu avant toute attente : après un `await`, le
-    // `BuildContext` n'est plus garanti valide.
-    final repository = context.read<ProductRepository>();
-    setState(() => _state = const SearchLoading());
-
-    try {
-      final state = _barcodePattern.hasMatch(terms)
-          ? await _byBarcode(repository, terms, cancelToken)
-          : await _byTerms(repository, terms, page, cancelToken);
-
-      // Le widget peut avoir été démonté pendant l'attente, et une requête
-      // remplacée ne doit pas écraser l'état de celle qui lui a succédé.
-      if (!mounted || cancelToken != _inFlight) {
-        return;
-      }
-      setState(() => _state = state);
-    } on ApiFailure catch (failure) {
-      if (!mounted || cancelToken != _inFlight) {
-        return;
-      }
-      setState(() => _state = SearchError(failure: failure));
-    } on DioException catch (error) {
-      // Seule l'annulation remonte sous cette forme : elle est délibérée et
-      // n'a pas à produire d'écran d'erreur.
-      if (!CancelToken.isCancel(error)) {
-        rethrow;
-      }
-    }
-  }
-
-  Future<SearchState> _byBarcode(
-    ProductRepository repository,
-    String barcode,
-    CancelToken token,
-  ) async {
-    final product = await repository.fetchByBarcode(
-      barcode,
-      cancelToken: token,
-    );
-    if (product == null) {
-      return SearchEmpty(terms: barcode);
-    }
-    return SearchData(
-      page: ProductPage(products: [product], count: 1, page: 1, pageSize: 1),
-    );
-  }
-
-  Future<SearchState> _byTerms(
-    ProductRepository repository,
-    String terms,
-    int page,
-    CancelToken token,
-  ) async {
-    final results = await repository.search(
-      terms,
-      page: page,
-      cancelToken: token,
-    );
-    if (results.products.isEmpty) {
-      return SearchEmpty(terms: terms);
-    }
-    return SearchData(page: results);
   }
 
   /// Ouvre le formulaire pour compléter la fiche trouvée.
@@ -149,42 +54,53 @@ class _SearchPageState extends State<SearchPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Rechercher un produit')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: TextField(
-              controller: _controller,
-              autofocus: true,
-              decoration: InputDecoration(
-                labelText: 'Nom, marque ou code-barres',
-                border: const OutlineInputBorder(),
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: IconButton(
-                  tooltip: 'Rechercher',
-                  icon: const Icon(Icons.arrow_forward),
-                  onPressed: _search,
+    return BlocProvider(
+      create: (context) => SearchCubit(context.read<ProductRepository>()),
+      child: Builder(
+        builder: (context) => Scaffold(
+          appBar: AppBar(title: const Text('Rechercher un produit')),
+          body: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: TextField(
+                  controller: _controller,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    labelText: 'Nom, marque ou code-barres',
+                    border: const OutlineInputBorder(),
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: IconButton(
+                      tooltip: 'Rechercher',
+                      icon: const Icon(Icons.arrow_forward),
+                      onPressed: () => context.read<SearchCubit>().search(
+                        _controller.text,
+                      ),
+                    ),
+                  ),
+                  textInputAction: TextInputAction.search,
+                  // La recherche part à la validation, et non à chaque frappe :
+                  // une requête par caractère saturerait le service. Le debounce
+                  // qui permet la recherche au fil de la saisie est le sujet de la
+                  // séance 5.
+                  onSubmitted: (terms) => context.read<SearchCubit>().search(terms),
                 ),
               ),
-              textInputAction: TextInputAction.search,
-              // La recherche part à la validation, et non à chaque frappe :
-              // une requête par caractère saturerait le service. Le debounce
-              // qui permet la recherche au fil de la saisie est le sujet de la
-              // séance 5.
-              onSubmitted: (_) => _search(),
-            ),
+              Expanded(
+                child: BlocBuilder<SearchCubit, SearchState>(
+                  builder: _body,
+                ),
+              ),
+            ],
           ),
-          Expanded(child: _body()),
-        ],
+        ),
       ),
     );
   }
 
   /// Un cas par état, et le compilateur vérifie qu'aucun n'est oublié.
-  Widget _body() {
-    return switch (_state) {
+  Widget _body(BuildContext context, SearchState state) {
+    return switch (state) {
       SearchLoading() => const Center(child: CircularProgressIndicator()),
       SearchEmpty(:final isInitial, :final terms) => _Message(
         icon: isInitial ? Icons.search : Icons.sentiment_dissatisfied,
@@ -195,12 +111,12 @@ class _SearchPageState extends State<SearchPage> {
       SearchError(:final failure) => _Message(
         icon: Icons.cloud_off,
         text: _messageFor(failure),
-        onRetry: _search,
+        onRetry: () => context.read<SearchCubit>().search(_controller.text),
       ),
       SearchData(:final page) => _Results(
         page: page,
         onTap: _completeAndAdd,
-        onPage: (number) => _search(page: number),
+        onPage: (number) => context.read<SearchCubit>().changePage(number),
       ),
     };
   }
