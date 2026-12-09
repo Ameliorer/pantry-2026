@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pantry/blocs/favorites_cubit.dart';
 
 import 'package:pantry/blocs/stock_cubit.dart';
 import 'package:pantry/core/api_client.dart';
@@ -46,6 +47,7 @@ class _PantryAppState extends State<PantryApp> {
       child: MultiBlocProvider(
         providers: [
           BlocProvider<StockCubit>(create: (_) => StockCubit()),
+          BlocProvider<FavoritesCubit>(create: (_) => FavoritesCubit()),
         ],
         child: ThemeModeScope(
           // Mode choisi dans le menu de la liste (bonus de la séance 3). Une
