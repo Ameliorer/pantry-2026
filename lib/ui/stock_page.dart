@@ -1,6 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pantry/blocs/favorites_cubit.dart';
+import 'package:pantry/blocs/favorites_state.dart';
 
 import 'package:pantry/blocs/stock_cubit.dart';
 import 'package:pantry/blocs/stock_state.dart';
@@ -48,6 +50,13 @@ class _StockPageState extends State<StockPage> {
       appBar: AppBar(
         title: const Text('Mon stock'),
         actions: [
+          BlocSelector<FavoritesCubit, FavoritesState, int>(
+            selector: (state) => state.count,
+            builder: (context, count) => Badge.count(
+              count: count,
+              child: const Icon(Icons.favorite),
+            ),
+          ),
           IconButton(
             tooltip: 'Saisir un produit à la main',
             icon: const Icon(Icons.edit_outlined),
