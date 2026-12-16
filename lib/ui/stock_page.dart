@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pantry/blocs/auth_cubit.dart';
 import 'package:pantry/blocs/favorites_cubit.dart';
 import 'package:pantry/blocs/stock_cubit.dart';
 import 'package:pantry/blocs/stock_state.dart';
@@ -51,6 +52,23 @@ class _StockPageState extends State<StockPage> {
           // Ne dépend que du nombre de favoris : ajouter un produit au stock ne
           // le reconstruit pas, et marquer un favori ne reconstruit pas la
           // liste.
+          BlocBuilder<AuthCubit, AuthState>(
+            builder: (context, state) {
+              if (state is SignedIn) {
+                return IconButton(
+                  tooltip: 'Se déconnecter',
+                  icon: const Icon(Icons.logout),
+                  onPressed: context.read<AuthCubit>().signOut,
+                );
+              }
+
+              return IconButton(
+                tooltip: 'Se connecter',
+                icon: const Icon(Icons.login),
+                onPressed: () => context.push('/login'),
+              );
+            },
+          ),
           BlocSelector<FavoritesCubit, Set<String>, int>(
             selector: (favorites) => favorites.length,
             builder: (context, count) => Padding(
