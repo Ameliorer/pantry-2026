@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Vignette de remplacement affichée à la place de la photo du produit.
 ///

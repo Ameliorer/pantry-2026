@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Rend le mode de thème choisi (système, clair ou sombre) disponible pour
 /// tout le sous-arbre.

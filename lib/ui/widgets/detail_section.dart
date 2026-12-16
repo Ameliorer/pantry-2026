@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Titre de section de la fiche produit, suivi de son contenu.
 ///
