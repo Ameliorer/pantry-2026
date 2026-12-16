@@ -1,22 +1,18 @@
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
-import 'package:pantry/blocs/favorites_cubit.dart';
-import 'package:pantry/blocs/search_bloc.dart';
-import 'package:pantry/blocs/stock_cubit.dart';
+import 'package:injectable/injectable.dart';
 import 'package:pantry/core/api_client.dart';
-import 'package:pantry/data/product_repository.dart';
+import 'package:pantry/injection.config.dart';
 
 final GetIt getIt = GetIt.instance;
 
+@InjectableInit()
 void configureDependencies() {
-  getIt
-  ..registerLazySingleton<Dio>(createDio)
+  getIt.init();
+}
 
-  ..registerLazySingleton<ProductRepository>(() => ProductRepository(getIt<Dio>()))
-
-  ..registerFactory<SearchBloc>(() => SearchBloc(getIt<ProductRepository>()))
-
-  ..registerFactory<StockCubit>(StockCubit.new)
-  
-  ..registerFactory<FavoritesCubit>(FavoritesCubit.new);
+@module
+abstract class NetworkModule {
+  @lazySingleton
+  Dio get dio => createDio();
 }
