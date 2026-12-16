@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 
 import 'package:pantry/core/api_client.dart';
+import 'package:pantry/data/auth_interceptor.dart';
 
 /// Dépendances qui ne viennent pas de ce projet.
 ///
@@ -10,5 +11,5 @@ import 'package:pantry/core/api_client.dart';
 @module
 abstract class NetworkModule {
   @lazySingleton
-  Dio get dio => createDio();
+  Dio dio(AuthInterceptor authInterceptor) => createDio(authInterceptor);
 }

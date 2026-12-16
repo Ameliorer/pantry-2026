@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:pantry/data/auth_interceptor.dart';
 
 import 'package:pantry/data/fault_injection_interceptor.dart';
 import 'package:pantry/data/offline_mocks_interceptor.dart';
@@ -43,7 +44,7 @@ const bool useOfflineMocks = bool.fromEnvironment('PANTRY_OFFLINE');
 /// lèvent donc pas d'exception et sont lus comme des réponses, ce qui est
 /// nécessaire pour traiter le `404` d'un produit absent comme un cas nominal
 /// plutôt que comme une panne.
-Dio createDio() {
+Dio createDio(AuthInterceptor authInterceptor) {
   final dio = Dio(
     BaseOptions(
       baseUrl: apiBaseUrl,
@@ -57,6 +58,8 @@ Dio createDio() {
   // d'enregistrement, et les mocks doivent trouver les paramètres de panne
   // déjà posés.
   dio.interceptors.add(FaultInjectionInterceptor());
+  dio.interceptors.add(authInterceptor);
+  
   if (useOfflineMocks) {
     dio.interceptors.add(OfflineMocksInterceptor());
   }
