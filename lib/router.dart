@@ -6,6 +6,7 @@ import 'package:pantry/blocs/stock_cubit.dart';
 import 'package:pantry/injection.dart';
 import 'package:pantry/models/product.dart';
 import 'package:pantry/ui/add_product_page.dart';
+import 'package:pantry/ui/login_page.dart';
 import 'package:pantry/ui/product_detail_page.dart';
 import 'package:pantry/ui/search_page.dart';
 import 'package:pantry/ui/stock_page.dart';
@@ -87,6 +88,13 @@ GoRouter createRouter() {
             pageBuilder: (context, state) => MaterialPage(
               name: 'add',
               child: AddProductPage(initial: state.extra as Product?),
+            ),
+          ),
+          GoRoute(
+            path: 'login',
+            pageBuilder: (context, state) => const MaterialPage(
+              name: 'login',
+              child: LoginPage(),
             ),
           ),
         ],
