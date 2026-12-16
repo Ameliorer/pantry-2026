@@ -12,7 +12,6 @@ import 'package:pantry/theme/pantry_theme.dart';
 import 'package:pantry/theme/theme_mode_scope.dart';
 
 void main() {
-  debugPrintRebuildDirtyWidgets = true;
   Bloc.observer = const AppBlocObserver();
   runApp(const PantryApp());
 }
