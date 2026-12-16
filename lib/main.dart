@@ -50,8 +50,8 @@ class _PantryAppState extends State<PantryApp> {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider<StockCubit>(create: (_) => StockCubit()),
-        BlocProvider<FavoritesCubit>(create: (_) => FavoritesCubit()),
+        BlocProvider<StockCubit>(create: (_) => getIt<StockCubit>()),
+        BlocProvider<FavoritesCubit>(create: (_) => getIt<FavoritesCubit>()),
       ],
       // Un produit retiré du stock quitte aussi les favoris. Ni l'un ni
       // l'autre cubit ne connaît l'autre : la règle vit dans un listener,

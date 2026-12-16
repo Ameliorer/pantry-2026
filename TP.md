@@ -126,13 +126,13 @@ flutter pub add injectable:3.0.0 dev:injectable_generator:3.1.3      # étape 3
 
 ### Critères d'acceptation
 
-- [ ] `grep -rnE "getIt|GetIt" lib/ui lib/blocs lib/data` ne renvoie rien
-- [ ] `RepositoryProvider` n'apparaît plus nulle part
-- [ ] La recherche fonctionne comme en séance 5 : « nutella » donne des résultats, deux hors ligne
-- [ ] Quitter la recherche, puis la rouvrir : le champ et les résultats sont vierges
-- [ ] Le stock et les favoris sont conservés en passant d'un écran à l'autre
-- [ ] Chaque dépendance enregistrée à l'étape 1 figure dans `injection.config.dart`
-- [ ] `flutter analyze` ne signale rien
+- [x] `grep -rnE "getIt|GetIt" lib/ui lib/blocs lib/data` ne renvoie rien
+- [x] `RepositoryProvider` n'apparaît plus nulle part
+- [x] La recherche fonctionne comme en séance 5 : « nutella » donne des résultats, deux hors ligne
+- [x] Quitter la recherche, puis la rouvrir : le champ et les résultats sont vierges
+- [x] Le stock et les favoris sont conservés en passant d'un écran à l'autre
+- [x] Chaque dépendance enregistrée à l'étape 1 figure dans `injection.config.dart`
+- [x] `flutter analyze` ne signale rien
 
 ### Points d'attention
 
