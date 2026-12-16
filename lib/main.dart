@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pantry/blocs/auth_cubit.dart';
 import 'package:pantry/blocs/favorites_cubit.dart';
 import 'package:pantry/blocs/stock_cubit.dart';
 import 'package:pantry/blocs/stock_state.dart';
@@ -51,6 +52,7 @@ class _PantryAppState extends State<PantryApp> {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
+        BlocProvider<AuthCubit>(create: (_) => getIt<AuthCubit>()),
         BlocProvider<StockCubit>(create: (_) => getIt<StockCubit>()),
         BlocProvider<FavoritesCubit>(create: (_) => getIt<FavoritesCubit>()),
       ],
