@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:pantry/blocs/search_bloc.dart';
 import 'package:pantry/blocs/stock_cubit.dart';
+import 'package:pantry/injection.dart';
 import 'package:pantry/models/product.dart';
 import 'package:pantry/ui/add_product_page.dart';
 import 'package:pantry/ui/product_detail_page.dart';
@@ -20,6 +22,10 @@ import 'package:pantry/ui/stock_page.dart';
 /// **La table ne reçoit rien.** Le stock se lit dans le contexte, par
 /// `context.read<StockCubit>()`, et le routeur ne connaît aucune donnée qui ne
 /// le concerne pas.
+///
+/// **Le routeur est un point d'entrée.** Il demande au conteneur le bloc de
+/// chaque écran, et le fournit à l'écran par `BlocProvider`. L'écran reçoit un
+/// bloc déjà construit, sans savoir d'où il vient.
 ///
 /// **Les routes déclarent `pageBuilder` et non `builder`.** Avec `builder`,
 /// `go_router` choisit le type de page en cherchant un `MaterialApp` au-dessus
@@ -63,9 +69,15 @@ GoRouter createRouter() {
           ),
           GoRoute(
             path: 'search',
-            pageBuilder: (context, state) => const MaterialPage(
+            // Le bloc naît avec la route et se ferme avec elle : une
+            // recherche quittée annule sa requête, une recherche rouverte
+            // repart d'un écran vierge.
+            pageBuilder: (context, state) => MaterialPage(
               name: 'search',
-              child: SearchPage(),
+              child: BlocProvider(
+                create: (_) => getIt<SearchBloc>(),
+                child: const SearchPage(),
+              ),
             ),
           ),
           GoRoute(

@@ -14,36 +14,25 @@ import 'package:pantry/ui/widgets/product_image.dart';
 
 /// Écran de recherche sur le service.
 ///
-/// L'écran ne porte plus de logique : il crée son `SearchBloc`, lui transmet
-/// la saisie, et affiche l'état. La recherche part au fil de la frappe, une
-/// fois la saisie arrêtée ; le transformer du bloc en décide.
+/// L'écran ne porte pas de logique : il transmet la saisie au `SearchBloc` et
+/// affiche l'état. La recherche part au fil de la frappe, une fois la saisie
+/// arrêtée ; le transformer du bloc en décide.
 ///
-/// Le bloc est créé **par l'écran**, et non à la racine : son état ne sert
-/// qu'ici, et `BlocProvider` le ferme quand l'écran disparaît, ce qui annule
-/// la requête en cours.
+/// L'écran ne construit pas son bloc : la route le lui fournit, depuis le
+/// conteneur. Le bloc vit avec la route, et non à la racine : son état ne sert
+/// qu'ici, et `BlocProvider` le ferme quand l'écran disparaît, ce qui annule la
+/// requête en cours.
 ///
 /// Un résultat touché ouvre le formulaire d'ajout, qui écrit lui-même dans le
 /// stock : l'écran n'attend aucune valeur en retour.
-class SearchPage extends StatelessWidget {
+class SearchPage extends StatefulWidget {
   const SearchPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (context) => SearchBloc(context.read<ProductRepository>()),
-      child: const _SearchView(),
-    );
-  }
+  State<SearchPage> createState() => _SearchPageState();
 }
 
-class _SearchView extends StatefulWidget {
-  const _SearchView();
-
-  @override
-  State<_SearchView> createState() => _SearchViewState();
-}
-
-class _SearchViewState extends State<_SearchView> {
+class _SearchPageState extends State<SearchPage> {
   // Le contrôleur appartient au champ de saisie, pas à l'état de la
   // recherche : il reste dans le widget, qui le libère.
   final _controller = TextEditingController();
